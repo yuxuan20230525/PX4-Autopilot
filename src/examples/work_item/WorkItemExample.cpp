@@ -1,37 +1,5 @@
-/****************************************************************************
- *
- *   Copyright (c) 2021 PX4 Development Team. All rights reserved.
- *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions
- * are met:
- *
- * 1. Redistributions of source code must retain the above copyright
- *    notice, this list of conditions and the following disclaimer.
- * 2. Redistributions in binary form must reproduce the above copyright
- *    notice, this list of conditions and the following disclaimer in
- *    the documentation and/or other materials provided with the
- *    distribution.
- * 3. Neither the name PX4 nor the names of its contributors may be
- *    used to endorse or promote products derived from this software
- *    without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
- * FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
- * COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
- * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
- * BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
- * OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
- * AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
- * LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
- * ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
- * POSSIBILITY OF SUCH DAMAGE.
- *
- ****************************************************************************/
-
 #include "WorkItemExample.hpp"
+
 
 WorkItemExample::WorkItemExample() :
 	ModuleParams(nullptr),
@@ -48,11 +16,12 @@ WorkItemExample::~WorkItemExample()
 bool WorkItemExample::init()
 {
 	// execute Run() on every sensor_accel publication
-	if (!_sensor_accel_sub.registerCallback()) {
-		PX4_ERR("callback registration failed");
-		return false;
-	}
-
+	//if (!_sensor_accel_sub.registerCallback()) {
+	//	PX4_ERR("callback registration failed");
+	//	return false;
+	//}
+        //从回调改为定时
+	ScheduleOnInterval(1_s, 1_s);
 	// alternatively, Run on fixed interval
 	// ScheduleOnInterval(5000_us); // 2000 us interval, 200 Hz rate
 
@@ -61,70 +30,73 @@ bool WorkItemExample::init()
 
 void WorkItemExample::Run()
 {
+	//ModuleBase(CRTP)Control
 	if (should_exit()) {
 		ScheduleClear();
 		exit_and_cleanup();
 		return;
 	}
 
-	perf_begin(_loop_perf);
-	perf_count(_loop_interval_perf);
+	PX4_INFO("hello, px4");
 
-	// Check if parameters have changed
-	if (_parameter_update_sub.updated()) {
-		// clear update
-		parameter_update_s param_update;
-		_parameter_update_sub.copy(&param_update);
-		updateParams(); // update module parameters (in DEFINE_PARAMETERS)
-	}
+	// perf_begin(_loop_perf);
+	// perf_count(_loop_interval_perf);
 
-
-	// Example
-	//  update vehicle_status to check arming state
-	if (_vehicle_status_sub.updated()) {
-		vehicle_status_s vehicle_status;
-
-		if (_vehicle_status_sub.copy(&vehicle_status)) {
-
-			const bool armed = (vehicle_status.arming_state == vehicle_status_s::ARMING_STATE_ARMED);
-
-			if (armed && !_armed) {
-				PX4_WARN("vehicle armed due to %d", vehicle_status.latest_arming_reason);
-
-			} else if (!armed && _armed) {
-				PX4_INFO("vehicle disarmed due to %d", vehicle_status.latest_disarming_reason);
-			}
-
-			_armed = armed;
-		}
-	}
+	// // Check if parameters have changed
+	// if (_parameter_update_sub.updated()) {
+	// 	// clear update
+	// 	parameter_update_s param_update;
+	// 	_parameter_update_sub.copy(&param_update);
+	// 	updateParams(); // update module parameters (in DEFINE_PARAMETERS)
+	// }
 
 
-	// Example
-	//  grab latest accelerometer data
-	if (_sensor_accel_sub.updated()) {
-		sensor_accel_s accel;
+	// // Example
+	// //  update vehicle_status to check arming state
+	// if (_vehicle_status_sub.updated()) {
+	// 	vehicle_status_s vehicle_status;
 
-		if (_sensor_accel_sub.copy(&accel)) {
-			// DO WORK
+	// 	if (_vehicle_status_sub.copy(&vehicle_status)) {
 
-			// access parameter value (SYS_AUTOSTART)
-			if (_param_sys_autostart.get() == 1234) {
-				// do something if SYS_AUTOSTART is 1234
-			}
-		}
-	}
+	// 		const bool armed = (vehicle_status.arming_state == vehicle_status_s::ARMING_STATE_ARMED);
 
+	// 		if (armed && !_armed) {
+	// 			PX4_WARN("vehicle armed due to %d", vehicle_status.latest_arming_reason);
 
-	// Example
-	//  publish some data
-	orb_test_s data{};
-	data.val = 314159;
-	data.timestamp = hrt_absolute_time();
-	_orb_test_pub.publish(data);
+	// 		} else if (!armed && _armed) {
+	// 			PX4_INFO("vehicle disarmed due to %d", vehicle_status.latest_disarming_reason);
+	// 		}
+
+	// 		_armed = armed;
+	// 	}
+	// }
 
 
-	perf_end(_loop_perf);
+	// // Example
+	// //  grab latest accelerometer data
+	// if (_sensor_accel_sub.updated()) {
+	// 	sensor_accel_s accel;
+
+	// 	if (_sensor_accel_sub.copy(&accel)) {
+	// 		// DO WORK
+
+	// 		// access parameter value (SYS_AUTOSTART)
+	// 		if (_param_sys_autostart.get() == 1234) {
+	// 			// do something if SYS_AUTOSTART is 1234
+	// 		}
+	// 	}
+	// }
+
+
+	// // Example
+	// //  publish some data
+	// orb_test_s data{};
+	// data.val = 314159;
+	// data.timestamp = hrt_absolute_time();
+	// _orb_test_pub.publish(data);
+
+
+	// perf_end(_loop_perf);
 }
 
 int WorkItemExample::task_spawn(int argc, char *argv[])
