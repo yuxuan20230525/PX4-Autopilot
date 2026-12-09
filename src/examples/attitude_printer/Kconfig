@@ -1,0 +1,5 @@
+menuconfig EXAMPLES_ATTITUDE_PRINTER
+	bool "attitude_printer"
+	default n
+	---help---
+		Enable support for attitude_printer
