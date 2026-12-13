@@ -7,6 +7,7 @@
 #include <px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp>//提供 px4::ScheduledWorkItem
 #include <drivers/drv_hrt.h>//提供高精度定时接口
 #include <lib/perf/perf_counter.h>//提供性能计数器
+#include <px4_platform_common/atomic.h>//提供原子操作
 
 #include <uORB/Publication.hpp>//发布话题
 #include <uORB/Subscription.hpp>//订阅话题
@@ -42,6 +43,8 @@ private:
 	void Run() override;
 
 	hrt_abstime _last_print_time{0};
+	px4::atomic<uint32_t> _attitude_update_count{0};
+	px4::atomic<hrt_abstime> _last_attitude_received_us{0};
 
 	// Publications
 	uORB::Publication<orb_test_s> _orb_test_pub{ORB_ID(orb_test)};

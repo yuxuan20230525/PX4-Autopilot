@@ -4,7 +4,7 @@ parameters:
     definitions:
       ATT_PRINT_HZ:
         description:
-          short: Attitude print rate limit
+          short: Attitude print rate limit from yuji
         type: float
         default: 2.0
         min: 1.0

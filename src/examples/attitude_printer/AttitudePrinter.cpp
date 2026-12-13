@@ -2,6 +2,8 @@
 #include <lib/mathlib/mathlib.h>
 #include <matrix/math.hpp>
 #include <cmath>
+#include <inttypes.h>
+#include <cstring>
 
 AttitudePrinter::AttitudePrinter() :
 	ModuleParams(nullptr),
@@ -56,7 +58,10 @@ void AttitudePrinter::Run()
 
 	if (_vehicle_attitude_sub.update(&attitude))
 	{
-    		const float print_hz = _param_att_print_hz.get();
+		_last_attitude_received_us.store(hrt_absolute_time());
+		_attitude_update_count.fetch_add(1);
+
+		const float print_hz = _param_att_print_hz.get();
 
 		if (!(print_hz >= 1.0f && print_hz <= 20.0f)) {
     			return;
@@ -160,14 +165,40 @@ int AttitudePrinter::task_spawn(int argc, char *argv[])
 
 int AttitudePrinter::print_status()
 {
-	perf_print_counter(_loop_perf);
-	perf_print_counter(_loop_interval_perf);
+	const uint32_t count = _attitude_update_count.load();
+	const hrt_abstime last_received_us = _last_attitude_received_us.load();
+
+	PX4_INFO("Attitude updates processed: %" PRIu32, count);
+
+	if (last_received_us == 0) {
+		PX4_INFO("No attitude received yet");
+
+	}
+	else {
+		PX4_INFO("Last attitude received: %" PRIu64 " us", last_received_us);
+	}
+
+	// perf_print_counter(_loop_perf);
+	// perf_print_counter(_loop_interval_perf);
 	return 0;
 }
 
 int AttitudePrinter::custom_command(int argc, char *argv[])
 {
-	return print_usage("unknown command");
+    if (argc == 1 && std::strcmp(argv[0], "reset") == 0) {
+        AttitudePrinter *instance = get_instance();
+
+        if (instance == nullptr || instance->should_exit()) {
+            PX4_WARN("module is not running or is stopping");
+            return PX4_ERROR;
+        }
+
+        instance->_attitude_update_count.store(0);
+        PX4_INFO("Attitude update count reset");
+        return PX4_OK;
+    }
+
+    return print_usage("unknown command");
 }
 
 int AttitudePrinter::print_usage(const char *reason)
@@ -179,12 +210,14 @@ int AttitudePrinter::print_usage(const char *reason)
 	PRINT_MODULE_DESCRIPTION(
 		R"DESCR_STR(
 ### Description
-Example of a simple module running out of a work queue.
+a simple module running to get the Attitude from Example by Yuji.
 
+Cheer for Study!
 )DESCR_STR");
 
 	PRINT_MODULE_USAGE_NAME("attitude_printer", "template");
 	PRINT_MODULE_USAGE_COMMAND("start");
+	PRINT_MODULE_USAGE_COMMAND_DESCR("reset", "Reset the attitude update count to zero");
 	PRINT_MODULE_USAGE_DEFAULT_COMMANDS();
 
 	return 0;
