@@ -2,10 +2,9 @@
 
 #include <px4_platform_common/defines.h>//px4常用定义
 #include <px4_platform_common/module.h>//提供ModuleBase<T>
-#include <px4_platform_common/module_params.h>
+#include <px4_platform_common/module_params.h>//提供ModuleParams
 #include <px4_platform_common/posix.h>//提供跨平台的系统接口
 #include <px4_platform_common/px4_work_queue/ScheduledWorkItem.hpp>//提供 px4::ScheduledWorkItem
-
 #include <drivers/drv_hrt.h>//提供高精度定时接口
 #include <lib/perf/perf_counter.h>//提供性能计数器
 
@@ -42,12 +41,15 @@ public:
 private:
 	void Run() override;
 
+	hrt_abstime _last_print_time{0};
+
 	// Publications
 	uORB::Publication<orb_test_s> _orb_test_pub{ORB_ID(orb_test)};
 
 	// Subscriptions
 	uORB::SubscriptionCallbackWorkItem _sensor_accel_sub{this, ORB_ID(sensor_accel)};        // subscription that schedules AttitudePrinter when updated
-	uORB::SubscriptionInterval         _parameter_update_sub{ORB_ID(parameter_update), 1_s}; // subscription limited to 1 Hz updates
+	uORB::SubscriptionCallbackWorkItem _parameter_update_sub{this, ORB_ID(parameter_update)};
+	// uORB::SubscriptionInterval         _parameter_update_sub{ORB_ID(parameter_update), 1_s}; // subscription limited to 1 Hz updates
 	uORB::Subscription                 _vehicle_status_sub{ORB_ID(vehicle_status)};          // regular subscription for additional data
 	uORB::SubscriptionCallbackWorkItem _vehicle_attitude_sub{this, ORB_ID(vehicle_attitude)};        //回调
 
@@ -59,7 +61,8 @@ private:
 	// Parameters
 	DEFINE_PARAMETERS(
 		(ParamInt<px4::params::SYS_AUTOSTART>) _param_sys_autostart,   /**< example parameter */
-		(ParamInt<px4::params::SYS_AUTOCONFIG>) _param_sys_autoconfig  /**< another parameter */
+		(ParamInt<px4::params::SYS_AUTOCONFIG>) _param_sys_autoconfig,  /**< another parameter */
+		(ParamFloat<px4::params::ATT_PRINT_HZ>) _param_att_print_hz
 	)
 
 

@@ -1,0 +1,12 @@
+module_name: attitude_printer
+parameters:
+  - group: Attitude Printer
+    definitions:
+      ATT_PRINT_HZ:
+        description:
+          short: Attitude print rate limit
+        type: float
+        default: 2.0
+        min: 1.0
+        max: 20.0
+        unit: Hz

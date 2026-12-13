@@ -1,6 +1,7 @@
 #include "AttitudePrinter.hpp"
 #include <lib/mathlib/mathlib.h>
 #include <matrix/math.hpp>
+#include <cmath>
 
 AttitudePrinter::AttitudePrinter() :
 	ModuleParams(nullptr),
@@ -21,9 +22,16 @@ bool AttitudePrinter::init()
 		PX4_ERR("vehicle_attitude callback registration failed");
 		return false;
 	}
+	if (!_parameter_update_sub.registerCallback()) {
+    		_vehicle_attitude_sub.unregisterCallback();
+    		ScheduleClear();
+    		PX4_ERR("parameter_update callback registration failed");
+    		return false;
+	}
+
+	ScheduleNow();
 	// alternatively, Run on fixed interval
 	// ScheduleOnInterval(5000_us); // 2000 us interval, 200 Hz rate
-
 	return true;
 }
 
@@ -31,16 +39,38 @@ void AttitudePrinter::Run()
 {
 	//ModuleBase(CRTP)Control
 	if (should_exit()) {
+		_vehicle_attitude_sub.unregisterCallback();
+		_parameter_update_sub.unregisterCallback();
 		ScheduleClear();
 		exit_and_cleanup();
 		return;
+	}
+
+	parameter_update_s notice{};
+
+	if (_parameter_update_sub.update(&notice)) {
+    		updateParams();
 	}
 
 	vehicle_attitude_s attitude{};
 
 	if (_vehicle_attitude_sub.update(&attitude))
 	{
-    		const matrix::Quatf q{attitude.q};
+    		const float print_hz = _param_att_print_hz.get();
+
+		if (!(print_hz >= 1.0f && print_hz <= 20.0f)) {
+    			return;
+		}
+
+		const hrt_abstime now = hrt_absolute_time();
+		const auto interval_us = static_cast<hrt_abstime>(
+    		std::ceil(1'000'000.0 / static_cast<double>(print_hz)));
+
+		if (_last_print_time != 0 && now - _last_print_time < interval_us) {
+		    return;
+		}
+
+		const matrix::Quatf q{attitude.q};
     		const matrix::Eulerf euler{q};
 
     		const float roll_deg = math::degrees(euler.phi());
@@ -48,22 +78,14 @@ void AttitudePrinter::Run()
     		const float yaw_deg = math::degrees(euler.psi());
 
     		PX4_INFO("roll=%.1f deg, pitch=%.1f deg, yaw=%.1f deg",
-             	static_cast<double>(roll_deg),
+		static_cast<double>(roll_deg),
              	static_cast<double>(pitch_deg),
              	static_cast<double>(yaw_deg));
+		_last_print_time = now;
 	}
 
 	// perf_begin(_loop_perf);
 	// perf_count(_loop_interval_perf);
-
-	// // Check if parameters have changed
-	// if (_parameter_update_sub.updated()) {
-	// 	// clear update
-	// 	parameter_update_s param_update;
-	// 	_parameter_update_sub.copy(&param_update);
-	// 	updateParams(); // update module parameters (in DEFINE_PARAMETERS)
-	// }
-
 
 	// // Example
 	// //  update vehicle_status to check arming state
