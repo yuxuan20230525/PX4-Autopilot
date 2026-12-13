@@ -12,11 +12,14 @@
 #include <uORB/Publication.hpp>//发布话题
 #include <uORB/Subscription.hpp>//订阅话题
 #include <uORB/SubscriptionCallback.hpp>//话题更新时，调用回调函数
-#include <uORB/topics/orb_test.h>
+//Publications
+#include <uORB/topics/attitude_euler.h>//发布attitude_euler话题：欧拉角姿态信息
+//Subscriptions
 #include <uORB/topics/parameter_update.h>//订阅parameter_update话题，获取参数更新信息
 #include <uORB/topics/sensor_accel.h>//订阅sensor_accel话题，获取加速度计数据
 #include <uORB/topics/vehicle_status.h>//订阅vehicle_status话题，获取飞行器状态信息
 #include <uORB/topics/vehicle_attitude.h>//订阅vehicle_attitude话题，获取飞行器姿态信息
+
 
 using namespace time_literals;
 
@@ -47,7 +50,7 @@ private:
 	px4::atomic<hrt_abstime> _last_attitude_received_us{0};
 
 	// Publications
-	uORB::Publication<orb_test_s> _orb_test_pub{ORB_ID(orb_test)};
+	uORB::Publication<attitude_euler_s> _attitude_euler_pub{ORB_ID(attitude_euler)};
 
 	// Subscriptions
 	uORB::SubscriptionCallbackWorkItem _sensor_accel_sub{this, ORB_ID(sensor_accel)};        // subscription that schedules AttitudePrinter when updated

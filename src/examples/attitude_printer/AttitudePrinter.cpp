@@ -7,7 +7,7 @@
 
 AttitudePrinter::AttitudePrinter() :
 	ModuleParams(nullptr),
-	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::test1)
+	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::lp_default)
 {
 }
 
@@ -19,7 +19,6 @@ AttitudePrinter::~AttitudePrinter()
 
 bool AttitudePrinter::init()
 {
-	//execute Run() on every vehicle_attitude publication
 	if (!_vehicle_attitude_sub.registerCallback()) {
 		PX4_ERR("vehicle_attitude callback registration failed");
 		return false;
@@ -32,8 +31,7 @@ bool AttitudePrinter::init()
 	}
 
 	ScheduleNow();
-	// alternatively, Run on fixed interval
-	// ScheduleOnInterval(5000_us); // 2000 us interval, 200 Hz rate
+
 	return true;
 }
 
@@ -61,6 +59,17 @@ void AttitudePrinter::Run()
 		_last_attitude_received_us.store(hrt_absolute_time());
 		_attitude_update_count.fetch_add(1);
 
+		const matrix::Quatf q{attitude.q};
+		const matrix::Eulerf euler{q};
+
+		attitude_euler_s output{};
+		output.timestamp_sample = attitude.timestamp_sample;
+		output.roll = euler.phi();
+		output.pitch = euler.theta();
+		output.yaw = euler.psi();
+		output.timestamp = hrt_absolute_time();
+		_attitude_euler_pub.publish(output);
+
 		const float print_hz = _param_att_print_hz.get();
 
 		if (!(print_hz >= 1.0f && print_hz <= 20.0f)) {
@@ -75,9 +84,6 @@ void AttitudePrinter::Run()
 		    return;
 		}
 
-		const matrix::Quatf q{attitude.q};
-    		const matrix::Eulerf euler{q};
-
     		const float roll_deg = math::degrees(euler.phi());
     		const float pitch_deg = math::degrees(euler.theta());
     		const float yaw_deg = math::degrees(euler.psi());
@@ -88,56 +94,6 @@ void AttitudePrinter::Run()
              	static_cast<double>(yaw_deg));
 		_last_print_time = now;
 	}
-
-	// perf_begin(_loop_perf);
-	// perf_count(_loop_interval_perf);
-
-	// // Example
-	// //  update vehicle_status to check arming state
-	// if (_vehicle_status_sub.updated()) {
-	// 	vehicle_status_s vehicle_status;
-
-	// 	if (_vehicle_status_sub.copy(&vehicle_status)) {
-
-	// 		const bool armed = (vehicle_status.arming_state == vehicle_status_s::ARMING_STATE_ARMED);
-
-	// 		if (armed && !_armed) {
-	// 			PX4_WARN("vehicle armed due to %d", vehicle_status.latest_arming_reason);
-
-	// 		} else if (!armed && _armed) {
-	// 			PX4_INFO("vehicle disarmed due to %d", vehicle_status.latest_disarming_reason);
-	// 		}
-
-	// 		_armed = armed;
-	// 	}
-	// }
-
-
-	// // Example
-	// //  grab latest accelerometer data
-	// if (_sensor_accel_sub.updated()) {
-	// 	sensor_accel_s accel;
-
-	// 	if (_sensor_accel_sub.copy(&accel)) {
-	// 		// DO WORK
-
-	// 		// access parameter value (SYS_AUTOSTART)
-	// 		if (_param_sys_autostart.get() == 1234) {
-	// 			// do something if SYS_AUTOSTART is 1234
-	// 		}
-	// 	}
-	// }
-
-
-	// // Example
-	// //  publish some data
-	// orb_test_s data{};
-	// data.val = 314159;
-	// data.timestamp = hrt_absolute_time();
-	// _orb_test_pub.publish(data);
-
-
-	// perf_end(_loop_perf);
 }
 
 int AttitudePrinter::task_spawn(int argc, char *argv[])
@@ -177,9 +133,6 @@ int AttitudePrinter::print_status()
 	else {
 		PX4_INFO("Last attitude received: %" PRIu64 " us", last_received_us);
 	}
-
-	// perf_print_counter(_loop_perf);
-	// perf_print_counter(_loop_interval_perf);
 	return 0;
 }
 
