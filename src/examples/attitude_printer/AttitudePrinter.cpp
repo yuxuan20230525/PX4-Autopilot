@@ -163,7 +163,7 @@ int AttitudePrinter::print_usage(const char *reason)
 	PRINT_MODULE_DESCRIPTION(
 		R"DESCR_STR(
 ### Description
-a simple module running to get the Attitude from Example by Yuji.
+a simple module running to get the Attitude by Yuji.
 
 Cheer for Study!
 )DESCR_STR");

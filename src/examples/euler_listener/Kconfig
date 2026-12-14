@@ -1,0 +1,5 @@
+menuconfig EXAMPLES_EULER_LISTENER
+	bool "euler_listener"
+	default n
+	---help---
+		Enable support for euler_listener
